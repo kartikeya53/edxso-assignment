@@ -1,0 +1,27 @@
+x-app: &app
+  build: ./app
+  env_file: .env
+  restart: unless-stopped
+  depends_on: {db: {condition: service_healthy}, redis: {condition: service_started}}
+services:
+  api: {<<: *app, ports: ["127.0.0.1:8000:8000"]}
+  worker: {<<: *app, command: sh -c 'exec rq worker gen --url "$$REDIS_URL"'}
+  reconciler: {<<: *app, command: python reconcile.py}
+  redis: {image: "redis:7-alpine", command: redis-server --appendonly yes, volumes: ["redis:/data"]}
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U app"], interval: 3s, retries: 20}
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    ports: ["127.0.0.1:9090:9090"]
+    environment: [METRICS_TOKEN]
+    entrypoint: sh -c 'echo "$$METRICS_TOKEN" > /tmp/token && exec prometheus --config.file=/etc/prometheus/prometheus.yml'
+    volumes: ["./monitoring:/etc/prometheus:ro"]
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment: ["GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}"]
+    volumes: ["./monitoring/datasource.yml:/etc/grafana/provisioning/datasources/d.yml:ro","./monitoring/dash:/etc/grafana/provisioning/dashboards:ro"]
+volumes: {pg: {}, redis: {}}

@@ -1,0 +1,20 @@
+name: security
+on: [push, pull_request]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Block localhost in frontend
+        run: "! grep -n localhost app/index.html"
+      - name: Secrets (blocks)
+        run: docker run --rm -v "$PWD:/r" zricethezav/gitleaks:v8.24.0 detect -s /r
+      - name: Dependencies (blocks)
+        run: pipx run pip-audit -r app/requirements.txt
+      - run: docker build -t app ./app
+      - name: Image (critical blocks, high warns)
+        run: |
+          t="docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image"
+          $t --severity HIGH app
+          $t --severity CRITICAL --exit-code 1 app

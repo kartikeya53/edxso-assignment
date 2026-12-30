@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Demo Video Studio</title>
+<h1>Demo Video Studio (fictional)</h1><input id="k" type="password" placeholder="Test API key"> <button id="b">Generate video</button><p id="s"></p>
+<script>
+b.onclick=async()=>{const h={'X-API-Key':k.value,'Idempotency-Key':crypto.randomUUID()};
+const r=await fetch('/api/generate',{method:'POST',headers:h});if(!r.ok){s.textContent='Error '+r.status;return}
+const {job_id}=await r.json();const t=setInterval(async()=>{const d=await(await fetch('/api/jobs/'+job_id,{headers:h})).json();
+s.textContent=d.status;if(['done','failed'].includes(d.status))clearInterval(t)},3000)}
+</script>

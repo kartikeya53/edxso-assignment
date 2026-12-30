@@ -1,0 +1,9 @@
+groups:
+- name: app
+  rules:
+  - {alert: PagesButNoGenerate, expr: 'increase(page_views_total[4m]) > 3 unless on() (sum(increase(http_requests_total{route="/api/generate"}[4m])) > 0)', for: 30s}
+  - {alert: JobFailures, expr: 'delta(jobs{status="failed"}[5m]) > 3', for: 1m}
+  - {alert: NoWorkers, expr: 'workers == 0 or up{job="api"} == 0', for: 1m}
+  - {alert: QueueBacklog, expr: 'queue_length > 20', for: 2m}
+  - {alert: AuthFailureSpike, expr: 'increase(auth_failures_total[5m]) > 20'}
+  - {alert: AbnormalRequestVolume, expr: 'increase(rate_limited_total[5m]) > 50'}
